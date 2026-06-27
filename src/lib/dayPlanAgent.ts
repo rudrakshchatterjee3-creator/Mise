@@ -1,4 +1,3 @@
-import { callAgent } from "./geminiClient";
 import type { WeatherNow } from "./weather";
 
 export interface DayPlanRequest {
@@ -75,91 +74,15 @@ function systemPrompt(req: DayPlanRequest): string {
   ].join(" ");
 }
 
-export const DEMO_PLAN: DayPlanResponse = {
-  summary: "A humid Bengaluru evening after a packed day calls for something quick, light, and easy to clean up after.",
-  meals: {
-    breakfast: {
-      name: "Curd rice with tempered mustard seed and curry leaf",
-      description: "Cooling and ready in one pot, good against the morning humidity. Keep it cold from the fridge.",
-      minutes: 10,
-    },
-    lunch: {
-      name: "Lemon rice with roasted peanuts",
-      description: "No stove time beyond reheating rice. Packs well if lunch happens at a desk.",
-      minutes: 15,
-    },
-    dinner: {
-      name: "Moong dal khichdi with cucumber raita",
-      description: "One pot, light on the stomach, and forgiving if dinner ends up later than planned.",
-      minutes: 30,
-    },
-  },
-  groceryList: [
-    {
-      category: "Grains",
-      items: [
-        { name: "Rice", quantity: "1 kg" },
-        { name: "Moong dal", quantity: "250 g" },
-      ],
-    },
-    {
-      category: "Dairy",
-      items: [
-        { name: "Curd", quantity: "500 g" },
-        { name: "Yogurt for raita", quantity: "200 g" },
-      ],
-    },
-    {
-      category: "Produce",
-      items: [
-        { name: "Cucumber", quantity: "2" },
-        { name: "Curry leaves", quantity: "1 sprig" },
-        { name: "Lemon", quantity: "2" },
-        { name: "Ginger", quantity: "1 small piece" },
-      ],
-    },
-    {
-      category: "Spices",
-      items: [
-        { name: "Mustard seeds", quantity: "1 tsp" },
-        { name: "Turmeric", quantity: "1 tsp" },
-        { name: "Cumin seeds", quantity: "1 tsp" },
-      ],
-    },
-    {
-      category: "Other",
-      items: [{ name: "Roasted peanuts", quantity: "100 g" }],
-    },
-  ],
-  substitutions: [
-    {
-      ingredient: "Curry leaves",
-      substitute: "Bay leaf, used sparingly",
-      reason: "Curry leaves wilt fast and are not always in stock; bay leaf holds a similar background note.",
-    },
-    {
-      ingredient: "Moong dal",
-      substitute: "Red lentils (masoor dal)",
-      reason: "Cooks at roughly the same speed and works in the same khichdi method.",
-    },
-  ],
-  budget: {
-    amount: 420,
-    currencyCode: "INR",
-    note: "All five items are pantry basics in most Bengaluru kitchens already, so this is closer to a top-up than a full shop.",
-    verdict: "feasible",
-  },
-};
-
 export async function getDayPlan(
   req: DayPlanRequest,
   signal?: AbortSignal
-): Promise<{ data: DayPlanResponse; source: "live" | "mock" }> {
-  const { data, source } = await callAgent<
-    Omit<DayPlanRequest, "weather"> & { temperatureC: number; condition: string },
-    DayPlanResponse
-  >(
-    {
+): Promise<DayPlanResponse> {
+  const res = await fetch("/api/agent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal,
+    body: JSON.stringify({
       task: "cooking-day-plan",
       input: {
         dayText: req.dayText,
@@ -171,8 +94,12 @@ export async function getDayPlan(
       },
       schemaHint: SCHEMA_HINT,
       system: systemPrompt(req),
-    },
-    { mock: () => DEMO_PLAN, signal }
-  );
-  return { data, source };
+    }),
+  });
+
+  const json = (await res.json()) as { data?: unknown; error?: string };
+  if (!res.ok || json.error) {
+    throw new Error(json.error || `Mise couldn't reach the model (HTTP ${res.status}).`);
+  }
+  return (typeof json.data === "string" ? JSON.parse(json.data) : json.data) as DayPlanResponse;
 }

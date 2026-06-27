@@ -22,7 +22,14 @@ export function getAccount(): Account | null {
 }
 
 export function saveAccount(account: Account): void {
-  localStorage.setItem(KEY, JSON.stringify(account));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(account));
+  } catch {
+    // Photo was too large for localStorage's quota. Save without it rather
+    // than losing the whole profile.
+    const { photoDataUrl, ...rest } = account;
+    localStorage.setItem(KEY, JSON.stringify(rest));
+  }
 }
 
 export function clearAccount(): void {

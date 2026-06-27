@@ -16,7 +16,7 @@ import {
 import type { Account } from "../lib/account";
 import { getWeatherForLocation } from "../lib/weather";
 import type { WeatherNow } from "../lib/weather";
-import { getDayPlan, DEMO_PLAN } from "../lib/dayPlanAgent";
+import { getDayPlan } from "../lib/dayPlanAgent";
 import type { DayPlanResponse } from "../lib/dayPlanAgent";
 import { Logo } from "./Logo";
 import { PlanResult } from "./PlanResult";
@@ -46,7 +46,6 @@ export function Dashboard({
   const [dayText, setDayText] = useState("");
   const [planLoading, setPlanLoading] = useState(false);
   const [plan, setPlan] = useState<DayPlanResponse | null>(null);
-  const [planSource, setPlanSource] = useState<"live" | "mock" | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -73,7 +72,7 @@ export function Dashboard({
     setPlanLoading(true);
     setPlanError(null);
     try {
-      const { data, source } = await getDayPlan({
+      const data = await getDayPlan({
         dayText: dayText.trim() || "An ordinary day, nothing unusual planned.",
         city: account.city,
         state: account.state,
@@ -81,18 +80,11 @@ export function Dashboard({
         weather,
       });
       setPlan(data);
-      setPlanSource(source);
     } catch (err) {
       setPlanError(err instanceof Error ? err.message : "Couldn't build a plan. Try again.");
     } finally {
       setPlanLoading(false);
     }
-  }
-
-  function handleLoadDemo() {
-    setPlanError(null);
-    setPlan(DEMO_PLAN);
-    setPlanSource("mock");
   }
 
   const WeatherIcon = weather ? WEATHER_ICONS[weather.icon] : Cloud;
@@ -191,12 +183,6 @@ export function Dashboard({
                 )}
                 Plan my day
               </button>
-              <button
-                onClick={handleLoadDemo}
-                className="rounded-[var(--radius)] border border-ink/10 px-5 py-2.5 text-sm text-muted hover:text-ink"
-              >
-                Load demo
-              </button>
             </div>
           </div>
         </section>
@@ -217,7 +203,7 @@ export function Dashboard({
           {!planLoading && planError && (
             <div className="flex items-start gap-2 rounded-[var(--radius)] border border-ember/40 bg-ember/10 p-4 text-sm text-ember">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{planError} Try "Load demo" to see a full plan with no network call.</span>
+              <span>{planError} Check your connection and press "Plan my day" again.</span>
             </div>
           )}
 
@@ -231,14 +217,7 @@ export function Dashboard({
             </div>
           )}
 
-          {!planLoading && plan && (
-            <div className="space-y-3">
-              <p className="text-xs uppercase tracking-wide text-muted">
-                {planSource === "mock" ? "Demo data, no live call" : "Live plan from Mise"}
-              </p>
-              <PlanResult plan={plan} />
-            </div>
-          )}
+          {!planLoading && plan && <PlanResult plan={plan} />}
         </section>
       </div>
     </main>
