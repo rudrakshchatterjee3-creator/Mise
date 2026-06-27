@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Token system, derived from the kitchen, not a palette generator:
+  - char: cast-iron pan / stovetop at night. The dark base.
+  - cream: parchment paper and recipe cards. Primary text on dark.
+  - copper: a copper pot catching light. The one accent that gets to be bold.
+  - sage: fresh herbs. Used only for "this works" / feasible states.
+  - ember: a low stove flame. Used only for "tight" / over-budget states.
+  - smoke: steam thinning out. Secondary text, borders, dividers.
+*/
+:root {
+  --color-ink: #f3ead9;
+  --color-paper: #15130f;
+  --color-accent: #c1793f;
+  --color-muted: #9a9183;
+  --color-sage: #8ea37e;
+  --color-ember: #d1633a;
+
+  --color-paper-raised: #1c1a15;
+
+  --font-display: "Fraunces", serif;
+  --font-body: "IBM Plex Sans", ui-sans-serif, system-ui;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+/* Visible focus rings everywhere, per DESIGN.md §9. Never remove this. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Signature element: the "steam jar" glass surface. Used only on the hero
+   stat and the weather/result cards, per DESIGN.md's restraint rule, never
+   stacked everywhere. */
+.glass-jar {
+  background: linear-gradient(160deg, rgba(243, 234, 217, 0.08), rgba(243, 234, 217, 0.02));
+  border: 1px solid rgba(243, 234, 217, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.field {
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid rgba(243, 234, 217, 0.16);
+  background-color: var(--color-paper-raised);
+  padding: 0.65rem 0.9rem;
+  color: var(--color-ink);
+  outline: none;
+}
+
+.field::placeholder {
+  color: var(--color-muted);
+}
